@@ -1,87 +1,46 @@
-# Agent Plugins Example
+# Heights Platform Agent Plugin
 
-A copyable reference package for the [Agent Plugins Specification v1.0.0](https://agent-plugins.org/specification).
+The official [Agent Plugins v1.0.0](https://agent-plugins.org/specification) distribution for the Heights Platform MCP server and Agent Skills.
 
-This repository demonstrates the portable core and includes an Agent Skill that helps migrate existing plugins from client-specific formats. It is a reference example, not a substitute for the normative specification; if they differ, the specification wins.
+This repository contains distribution artifacts only. The private [`Velora/heights-mcp-server`](https://github.com/Velora/heights-mcp-server) repository is the canonical source for the server and skills. Distribution files in this repository are synchronized from tagged server releases; do not edit generated skills here.
 
-## Layout
+## Quick start
 
-```text
-agent-plugins-example/
-├── plugin.json                         # Required portable manifest
-├── skills/                             # Portable Agent Skills
-│   └── migrate-agent-plugin/
-│       ├── SKILL.md
-│       └── references/
-│           ├── client-extensions.md
-│           ├── migration-guide.md
-│           └── validation-checklist.md
-├── README.md
-└── LICENSE
-```
+1. Install this repository as an Agent Plugin in a compatible client.
+2. Replace `<subdomain>` in the remote server URL with your Heights account subdomain:
 
-The smallest valid plugin needs only `plugin.json`. This example includes a skill so it is useful as well as structurally illustrative.
+   ```text
+   https://mcp.heightsplatform.com/accounts/<subdomain>/mcp
+   ```
 
-## The portable core
+3. Configure the client's MCP authentication with a bearer token. Use your Heights admin API key as the token value:
 
-Agent Plugins v1 defines two portable component types:
+   ```text
+   Authorization: Bearer <heights-admin-api-key>
+   ```
 
-- Agent Skills under immediate child directories of `skills/`.
-- MCP servers in an optional root `mcp.json` using the matching v1.0.0 MCP schema.
+Account-specific URLs are required. `https://mcp.heightsplatform.com/` by itself is not an MCP endpoint.
 
-The root `plugin.json` schema is closed. Do not add `hooks`, `agents`, `commands`, `mcpServers`, `lspServers`, or arbitrary client fields at its top level. Put portable MCP configuration in `mcp.json` and client-owned manifest data inside `extensions`.
+The API key is supplied through your MCP client or its secret store. Never add an API key to `mcp.json`, a skill, or a committed client configuration.
 
-See the authoritative documentation for the [plugin manifest](https://agent-plugins.org/plugin-authors/manifest), [skills](https://agent-plugins.org/plugin-authors/skills), [MCP servers](https://agent-plugins.org/plugin-authors/mcp-servers), and [client extensions](https://agent-plugins.org/plugin-authors/client-extensions).
+## Included skills
 
-## Add client-specific capabilities safely
+- `manage-heights-products` manages product records and their product-specific fields.
+- `manage-heights-community-channels` manages Heights community channels.
+- `manage-heights-ai-3` recommends and configures the appropriate Heights AI feature.
 
-Hooks and similar capabilities are not portable v1 components. A client can add them through a reverse-domain extension namespace it owns and documents:
+## Remote only
 
-```text
-your-plugin/
-├── plugin.json
-├── skills/
-├── mcp.json                            # Optional portable MCP configuration
-└── com.vendor.client/                  # Optional client extension
-    └── hooks/
-        └── hooks.json
-```
+The portable manifest connects to the production HTTPS deployment. It intentionally has no local `stdio` entry because server source is not distributed in this repository.
 
-If a client uses both manifest data and files, `plugin.json` can contain an extension object:
+For development or self-hosting, use the setup instructions in [`Velora/heights-mcp-server`](https://github.com/Velora/heights-mcp-server). Access to that repository may require authorization.
 
-```json
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "your-plugin",
-  "extensions": {
-    "com.vendor.client": {
-      "settingDefinedByThatClient": true
-    }
-  }
-}
-```
+## Releases and source of truth
 
-`com.vendor.client` is illustrative. Use only a namespace and fields documented by the client that owns them. Other clients ignore an extension they do not implement, leaving the portable skills and MCP configuration usable.
+The plugin version tracks the corresponding Heights MCP server release. On each tagged server release, automation in the canonical server repository updates `plugin.json`, `mcp.json`, the three `skills/` directories, and release documentation in this repository.
 
-## Migrate without breaking the existing plugin
+Report server or skill source changes in the server repository. Distribution packaging issues can be reported in this repository.
 
-Use an additive migration:
+## License
 
-1. Add and validate the root `plugin.json` without deleting working platform files.
-2. Move or copy reusable skills into `skills/<skill-name>/SKILL.md`.
-3. Convert portable MCP servers to root `mcp.json` with explicit transport types.
-4. Keep hooks, agents, commands, LSP, UI, and marketplace metadata in a client extension or a separate compatibility package required by that platform.
-5. Test the portable core and every supported client package before removing legacy files.
-
-The included [`migrate-agent-plugin` skill](skills/migrate-agent-plugin/SKILL.md) contains the full migration workflow, artifact mapping, extension strategy, and validation checklist.
-
-## Copy this example
-
-1. Copy this directory and rename it to match your plugin.
-2. Update `name`, `version`, `description`, `author`, and other allowed metadata in `plugin.json`.
-3. Replace the example skill or add more immediate children under `skills/`.
-4. Add `mcp.json` only if the plugin provides MCP servers.
-5. Add client extensions only for namespaces implemented by your target clients.
-6. Validate paths, schemas, skills, and each supported client integration.
-
-The directory name and manifest name do not have to match under the portable specification, but keeping them identical is strongly recommended for predictable packaging and discovery.
+This distribution is available under the [MIT License](LICENSE).
