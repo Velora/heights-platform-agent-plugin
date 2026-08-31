@@ -1,8 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "agent-plugins-example",
+  "name": "heights-platform",
   "version": "1.0.0",
-  "description": "A copyable reference package and migration guide for Agent Plugins v1.0.0.",
+  "description": "Manage products, community channels, and AI features in Heights Platform.",
+  "homepage": "https://www.heightsplatform.com/",
+  "repository": "https://github.com/Velora/heights-platform-agent-plugin",
   "license": "MIT",
-  "keywords": ["agent-plugins", "example", "migration", "skills"]
+  "keywords": ["heights-platform", "mcp", "courses", "community", "ai"]
 }
