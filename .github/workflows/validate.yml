@@ -1,0 +1,72 @@
+name: Validate Agent Plugin
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate distribution
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          root = Path.cwd()
+          plugin = json.loads((root / "plugin.json").read_text())
+          mcp = json.loads((root / "mcp.json").read_text())
+
+          allowed = {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"}
+          assert not set(plugin) - allowed
+          assert plugin["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+          assert plugin["name"] == "heights-platform"
+          assert plugin["license"] == "MIT"
+          assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", plugin["version"])
+
+          assert mcp["$schema"] == "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+          assert set(mcp) == {"$schema", "mcpServers"}
+          assert set(mcp["mcpServers"]) == {"heights-platform"}
+          server = mcp["mcpServers"]["heights-platform"]
+          assert set(server) == {"type", "url"}
+          assert server["type"] == "streamable-http"
+          parsed = urlparse(server["url"])
+          assert parsed.scheme == "https"
+          assert parsed.hostname == "mcp.heightsplatform.com"
+          assert parsed.path == "/accounts/<subdomain>/mcp"
+
+          expected = {
+              "manage-heights-products": ["references/field-reference.md"],
+              "manage-heights-community-channels": [],
+              "manage-heights-ai-3": ["references/ai-3-capabilities.md"],
+          }
+          skill_root = root / "skills"
+          assert {path.name for path in skill_root.iterdir() if path.is_dir()} == set(expected)
+          for name, references in expected.items():
+              skill = skill_root / name / "SKILL.md"
+              assert skill.is_file()
+              text = skill.read_text()
+              assert text.startswith("---\n")
+              assert re.search(rf"^name: {re.escape(name)}$", text, re.MULTILINE)
+              assert re.search(r"^description: .+", text, re.MULTILINE)
+              for reference in references:
+                  assert (skill_root / name / reference).is_file()
+                  assert reference in text
+
+          readme = (root / "README.md").read_text()
+          assert "https://mcp.heightsplatform.com/accounts/<subdomain>/mcp" in readme
+          assert "Bearer <heights-admin-api-key>" in readme
+          assert "Velora/heights-mcp-server" in readme
+          PY
